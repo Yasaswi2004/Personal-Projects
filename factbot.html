@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fact Chatbot</title>
+    <style>
+        /* --- General Styles & Layout --- */
+        body {
+            background-color: #f7fafc;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+            margin: 0;
+        }
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .chat-window {
+            width: 100%;
+            max-width: 42rem; /* 672px */
+            margin-left: auto;
+            margin-right: auto;
+            background-color: #ffffff;
+            border-radius: 1rem; /* 16px */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+        }
+        @media (min-width: 768px) {
+            .chat-window {
+                height: 80vh;
+            }
+        }
+
+        /* --- Header --- */
+        .header {
+            padding: 1.5rem; /* 24px */
+            border-bottom: 1px solid #e5e7eb;
+            background-color: #4f46e5;
+            color: #ffffff;
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+        }
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 {
+            font-size: 1.25rem; /* 20px */
+            line-height: 1.75rem; /* 28px */
+            font-weight: 700;
+        }
+        .header p {
+            font-size: 0.875rem; /* 14px */
+            line-height: 1.25rem; /* 20px */
+            color: #c7d2fe;
+            margin-top: 0.25rem;
+        }
+        #language-selector {
+            background-color: #6366f1;
+            color: #ffffff;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+            border: none;
+            transition: background-color 0.2s;
+        }
+        #language-selector:focus {
+            outline: 2px solid #ffffff;
+        }
+
+        /* --- Chat History --- */
+        #chat-history {
+            flex: 1 1 0%;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+        #chat-history::-webkit-scrollbar { width: 8px; }
+        #chat-history::-webkit-scrollbar-track { background: #f1f1f1; }
+        #chat-history::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        #chat-history::-webkit-scrollbar-thumb:hover { background: #555; }
+        .message-container {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 1rem;
+        }
+        .user-message .message-container { align-items: flex-end; }
+        .bot-message .message-container { align-items: flex-start; }
+        .message-bubble {
+            max-width: 75%;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+        .user-message .message-bubble {
+            background-color: #6366f1;
+            color: #ffffff;
+        }
+        .bot-message .message-bubble {
+            background-color: #e5e7eb;
+            color: #111827;
+        }
+        .button-container {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .action-button {
+            font-size: 0.75rem;
+            background-color: #d1d5db;
+            color: #1f2937;
+            font-weight: 700;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .action-button:hover { background-color: #9ca3af; }
+
+        /* --- Input Area --- */
+        .input-area {
+            padding: 1.5rem;
+            border-top: 1px solid #e5e7eb;
+            background-color: #ffffff;
+            border-bottom-left-radius: 1rem;
+            border-bottom-right-radius: 1rem;
+        }
+        #error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+        .input-flex-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        #user-input {
+            flex: 1 1 0%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.75rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        #user-input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 2px #a5b4fc;
+        }
+        #send-button {
+            padding: 0.75rem 1.5rem;
+            background-color: #4f46e5;
+            color: #ffffff;
+            border-radius: 0.75rem;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: background-color 0.2s;
+        }
+        #send-button:hover { background-color: #4338ca; }
+        #send-button:disabled {
+            background-color: #a5b4fc;
+            cursor: not-allowed;
+        }
+
+        /* --- Spinner Animation --- */
+        .spinner { display: flex; gap: 0.5rem; align-items: center; }
+        .spinner div {
+            width: 0.5rem; height: 0.5rem;
+            background-color: #6b7280;
+            border-radius: 9999px;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        .spinner div:nth-child(2) { animation-delay: 0.1s; }
+        .spinner div:nth-child(3) { animation-delay: 0.2s; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <div class="chat-window">
+            <!-- Header -->
+            <div class="header">
+                <div class="header-content">
+                    <h1>Sector Fact Chatbot ✨</h1>
+                    <select id="language-selector">
+                        <option value="English">English</option>
+                        <option value="Spanish">Español</option>
+                        <option value="French">Français</option>
+                        <option value="German">Deutsch</option>
+                        <option value="Hindi">हिन्दी</option>
+                        <option value="Japanese">日本語</option>
+                        <option value="Mandarin">中文</option>
+                        <option value="Telugu">తెలుగు</option>
+                    </select>
+                </div>
+                <p>Get facts and deep dives!</p>
+            </div>
+
+            <!-- Chat History -->
+            <div id="chat-history">
+                <!-- Chat messages will be appended here -->
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <p id="error-message"></p>
+                <div class="input-flex-container">
+                    <input id="user-input" type="text" placeholder="Ask for a fact or say hello...">
+                    <button id="send-button">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const chatHistory = document.getElementById('chat-history');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const languageSelector = document.getElementById('language-selector');
+        const errorMessage = document.getElementById('error-message');
+
+        // --- State Variables ---
+        let isLoading = false;
+        let lastTopic = null;
+
+        // --- Helper Functions ---
+        const formatResponse = (text) => {
+            const boldedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            const listText = boldedText.replace(/(\*|\-)\s/g, '<li>');
+            return listText.includes('<li>') ? `<ul>${listText}</ul>` : listText;
+        };
+
+        const setLoadingState = (loading) => {
+            isLoading = loading;
+            sendButton.disabled = loading;
+            userInput.disabled = loading;
+            sendButton.textContent = loading ? 'Thinking...' : 'Send';
+        };
+
+        const displayError = (message) => {
+            errorMessage.textContent = message;
+        };
+
+        const scrollToBottom = () => {
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        };
+        
+        const addMessageToHistory = (role, text, id = null) => {
+            const messageWrapper = document.createElement('div');
+            messageWrapper.className = role === 'user' ? 'user-message' : 'bot-message';
+
+            const messageContainer = document.createElement('div');
+            messageContainer.className = 'message-container';
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-bubble';
+            contentDiv.innerHTML = formatResponse(text);
+            messageContainer.appendChild(contentDiv);
+
+            if (role === 'bot' && id && !text.toLowerCase().includes('hello')) {
+                const buttonContainer = document.createElement('div');
+                buttonContainer.className = 'button-container';
+                
+                const expandButton = document.createElement('button');
+                expandButton.className = 'action-button';
+                expandButton.innerHTML = '✨ Expand the fact';
+                expandButton.dataset.fact = text;
+                expandButton.dataset.action = 'expand';
+
+                const nextButton = document.createElement('button');
+                nextButton.className = 'action-button';
+                nextButton.innerHTML = '✨ Next Fact';
+                nextButton.dataset.action = 'next';
+                
+                buttonContainer.appendChild(expandButton);
+                buttonContainer.appendChild(nextButton);
+                messageContainer.appendChild(buttonContainer);
+            }
+            
+            messageWrapper.appendChild(messageContainer);
+            chatHistory.appendChild(messageWrapper);
+            scrollToBottom();
+        };
+
+        const showLoadingIndicator = () => {
+            const loadingWrapper = document.createElement('div');
+            loadingWrapper.id = 'loading-indicator';
+            loadingWrapper.className = 'bot-message';
+            loadingWrapper.innerHTML = `
+                <div class="message-container">
+                    <div class="message-bubble">
+                        <div class="spinner">
+                            <div></div><div></div><div></div>
+                        </div>
+                    </div>
+                </div>`;
+            chatHistory.appendChild(loadingWrapper);
+            scrollToBottom();
+        };
+
+        const hideLoadingIndicator = () => {
+            const indicator = document.getElementById('loading-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        };
+
+        // --- Gemini API Call ---
+        const generateText = async (prompt) => {
+            const apiKey = "AIzaSyDsiYB2kMXJ_tVqfVcRQSPdqeysaf_cG0c";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+
+            if (!response.ok) {
+                throw new Error(`API request failed with status ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (result.candidates && result.candidates[0]?.content?.parts[0]?.text) {
+                return result.candidates[0].content.parts[0].text;
+            } else {
+                throw new Error("Unexpected API response format.");
+            }
+        };
+
+        // --- Feature Handlers ---
+        const getFact = async () => {
+            const sector = userInput.value.trim();
+            if (!sector) {
+                displayError('Please enter something.');
+                return;
+            }
+            
+            setLoadingState(true);
+            displayError('');
+            addMessageToHistory('user', sector);
+            userInput.value = '';
+            showLoadingIndicator();
+
+            try {
+                const intentPrompt = `Analyze the user's input and classify it into one of three categories: "greeting", "specific_topic", or "random_fact". A "random_fact" is requested if the user doesn't mention a specific topic (e.g., "tell me a fact", "anything"). Respond with only one of these classifications. Input: "${sector}"`;
+                const intent = await generateText(intentPrompt);
+                
+                let botResponseText;
+                if (intent.toLowerCase().includes('greeting')) {
+                    lastTopic = null;
+                    const greetingPrompt = `Provide the following greeting in ${languageSelector.value}, and only in ${languageSelector.value}: "Hello! What sector would you like a fact about today?"`;
+                    botResponseText = await generateText(greetingPrompt);
+                } else if (intent.toLowerCase().includes('random_fact')) {
+                    lastTopic = 'random';
+                    const randomFactPrompt = `In ${languageSelector.value}, tell me a random interesting fact.`;
+                    botResponseText = await generateText(randomFactPrompt);
+                } else {
+                    lastTopic = sector;
+                    const factPrompt = `In ${languageSelector.value}, tell me an interesting fact about the ${sector} sector.`;
+                    botResponseText = await generateText(factPrompt);
+                }
+                hideLoadingIndicator();
+                addMessageToHistory('bot', botResponseText, Date.now());
+
+            } catch (err) {
+                hideLoadingIndicator();
+                addMessageToHistory('bot', `Sorry, something went wrong. ${err.message}`);
+            } finally {
+                setLoadingState(false);
+            }
+        };
+
+        const getElaboration = async (factText) => {
+            setLoadingState(true);
+            displayError('');
+            showLoadingIndicator();
+            try {
+                const prompt = `In ${languageSelector.value}, elaborate on this fact in a simple paragraph: "${factText}"`;
+                const elaborationText = await generateText(prompt);
+                hideLoadingIndicator();
+                addMessageToHistory('bot', elaborationText, Date.now());
+            } catch (err) {
+                hideLoadingIndicator();
+                addMessageToHistory('bot', `Sorry, I couldn't elaborate. ${err.message}`);
+            } finally {
+                setLoadingState(false);
+            }
+        };
+
+        const getNextFact = async () => {
+            if (!lastTopic) return;
+            setLoadingState(true);
+            displayError('');
+            showLoadingIndicator();
+            try {
+                const nextFactPrompt = lastTopic === 'random'
+                    ? `In ${languageSelector.value}, tell me another random interesting fact.`
+                    : `In ${languageSelector.value}, tell me another interesting fact about the ${lastTopic} sector.`;
+                const factText = await generateText(nextFactPrompt);
+                hideLoadingIndicator();
+                addMessageToHistory('bot', factText, Date.now());
+            } catch (err) {
+                hideLoadingIndicator();
+                addMessageToHistory('bot', `Sorry, something went wrong. ${err.message}`);
+            } finally {
+                setLoadingState(false);
+            }
+        };
+
+        // --- Event Listeners ---
+        sendButton.addEventListener('click', getFact);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !isLoading) {
+                getFact();
+            }
+        });
+        
+        languageSelector.addEventListener('change', async () => {
+            setLoadingState(true);
+            chatHistory.innerHTML = ''; // Clear history
+            showLoadingIndicator();
+            try {
+                const welcomePrompt = `Provide the following welcome message in ${languageSelector.value}, and only in ${languageSelector.value}: "Hello! I'm a chatbot that can tell you facts about different sectors. What would you like to know about?"`;
+                const translatedWelcome = await generateText(welcomePrompt);
+                hideLoadingIndicator();
+                addMessageToHistory('bot', translatedWelcome);
+            } catch (err) {
+                hideLoadingIndicator();
+                addMessageToHistory('bot', 'Hello! Welcome to the fact chatbot.');
+            } finally {
+                setLoadingState(false);
+            }
+        });
+
+        // Event delegation for dynamically added buttons
+        chatHistory.addEventListener('click', (e) => {
+            const target = e.target;
+            if (target.tagName === 'BUTTON' && target.dataset.action) {
+                if (target.dataset.action === 'expand') {
+                    getElaboration(target.dataset.fact);
+                } else if (target.dataset.action === 'next') {
+                    getNextFact();
+                }
+            }
+        });
+
+        // --- Initial Load ---
+        window.onload = () => {
+            languageSelector.dispatchEvent(new Event('change'));
+        };
+    </script>
+</body>
+</html>
